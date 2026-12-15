@@ -56,12 +56,42 @@ const initial={'周一 Push 1':[['平板卧推',4,'8–12'],['上斜卧推',2,'8
 const date = () => dateKey(new Date());
 let day=Object.keys(db.plan)[Math.min((new Date().getDay()+6)%7,Object.keys(db.plan).length-1)];function save(){try{localStorage.beyondFast=JSON.stringify(db)}catch{alert('浏览器无法保存，请导出记录')}}function key(){return date()+' '+day}function log(){return db.logs[key()]??={}}function el(tag,txt,parent){let e=document.createElement(tag);e.textContent=txt;parent.append(e);return e}function options(){ $('day').replaceChildren();Object.keys(db.plan).forEach(d=>{let o=el('option',d,$('day'));o.value=d});$('day').value=day} $('day').onchange=()=>{day=$('day').value;render()};function isSprint(name) { return /冲刺|\bsprints?\b/i.test(name); }
 
+function recentStrengthSets() {
+  const byExercise = new Map();
+  for (let i = db.history.length - 1; i >= 0; i--) {
+    const {plan, sets} = db.history[i];
+    if (!Array.isArray(plan) || !sets) continue;
+    plan.forEach(([name, count], exerciseIndex) => {
+      const exercise = name.trim();
+      if (isSprint(name) || byExercise.has(exercise)) return;
+      const completed = Array.from({length:count}, (_, j) => sets[exerciseIndex+'-'+j])
+        .map(row => row?.done && [row.kg,row.reps].some(value => value != null && value !== '') ? row : undefined);
+      if (completed.some(Boolean)) byExercise.set(exercise,completed);
+    });
+  }
+  return byExercise;
+}
+
+function setValues(rows, field, previous = []) {
+  const last = previous.filter(Boolean).at(-1);
+  let carried;
+  return rows.map((row, index) => {
+    const value = row?.[field];
+    if (value !== undefined && value !== '') {
+      if (!row.acceptedDefaults?.[field]) carried = value ?? '';
+      return value ?? '';
+    }
+    return carried ?? previous[index]?.[field] ?? last?.[field] ?? '';
+  });
+}
+
 function render() {
   const work = $('work'), sprintWork = $('sprint-work');
   work.replaceChildren();
   sprintWork.replaceChildren();
   const records = log();
   let total = 0, done = 0;
+  const previousSets = recentStrengthSets();
   db.plan[day].forEach(([name, count, target], i) => {
     const sprint = isSprint(name);
     const section = el('section', '', sprint ? sprintWork : work);
@@ -74,13 +104,11 @@ function render() {
     if (!sprint) addRestControls(heading, name, restKey);
     const inputs = {kg: [], reps: []};
     const rows = Array.from({length: count}, (_, j) => records[i+'-'+j] ??= {done:false});
+    const previous = previousSets.get(name.trim());
     function refresh(field) {
-      let inherited = '';
-      rows.forEach((row, j) => {
-        if (row[field] === null) inherited = '';
-        else if (row[field] !== undefined && row[field] !== '') inherited = row[field];
+      setValues(rows,field,previous).forEach((value,j) => {
         const input = inputs[field][j];
-        if (input !== document.activeElement) input.value = inherited;
+        if (input !== document.activeElement) input.value = value;
       });
     }
     rows.forEach((row, j) => {
@@ -99,6 +127,7 @@ function render() {
         input.setAttribute('aria-label', name+' 第'+(j+1)+'组 '+label);
         input.oninput = () => {
           row[field] = input.value === '' ? null : input.value;
+          if (row.acceptedDefaults) delete row.acceptedDefaults[field];
           refresh(field);
           save();
         };
@@ -108,7 +137,12 @@ function render() {
       button.onclick = () => {
         row.done = !row.done;
         if (row.done) {
-          for (const field of Object.keys(inputs)) row[field] = inputs[field][j].value || null;
+          for (const field of Object.keys(inputs)) {
+            if (row[field] === undefined || row[field] === '') {
+              (row.acceptedDefaults ??= {})[field] = true;
+              row[field] = inputs[field][j].value || null;
+            }
+          }
           if (!sprint) rest(restKey, restDurations.get(restKey) ?? 90);
         }
         save();
@@ -128,19 +162,16 @@ function render() {
 function saveSets(sprintOnly) {
   const sets = {};
   const records = log();
+  const previousSets = sprintOnly ? new Map() : recentStrengthSets();
   db.plan[day].forEach(([name, count], i) => {
     if (isSprint(name) !== sprintOnly) return;
-    const values = {kg:'', reps:''};
-    for (let j = 0; j < count; j++) {
-      const index = i+'-'+j;
-      const row = records[index];
-      if (!row) continue;
-      for (const field of Object.keys(values)) {
-        if (row[field] === null) values[field] = '';
-        else if (row[field] !== undefined && row[field] !== '') values[field] = row[field];
-      }
-      sets[index] = {...row, ...values};
-    }
+    const rows = Array.from({length:count}, (_, j) => records[i+'-'+j]);
+    const previous = previousSets.get(name.trim());
+    const kg = setValues(rows,'kg',previous);
+    const reps = setValues(rows,'reps',previous);
+    rows.forEach((row,j) => {
+      if (row) sets[i+'-'+j] = {...row,kg:kg[j],reps:reps[j]};
+    });
   });
   db.history.push({date:date(), day:sprintOnly ? day+' 冲刺' : day, sets, plan:db.plan[day]});
   save();
