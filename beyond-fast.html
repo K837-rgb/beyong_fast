@@ -7,6 +7,7 @@
 .calendar-grid button[aria-pressed="true"]{background:#b9ed65;color:#15200c}
 .calendar-grid button span{display:block;font-size:11px;line-height:12px}
 .set-row{display:grid;grid-template-columns:minmax(28px,1fr) minmax(0,2fr) minmax(0,2fr) minmax(54px,1fr);gap:4px;align-items:center}
+.sprint-set-row{grid-template-columns:minmax(28px,1fr) minmax(0,4fr) minmax(54px,1fr)}
 .set-row input{box-sizing:border-box;width:100%;min-width:0;margin:3px 0}
 
 .exercise-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
@@ -19,6 +20,11 @@
 .history-row button{padding:6px 10px;color:#ffc0ba}
 
 .plan-switch,.plan-week{display:flex;flex-wrap:wrap;gap:6px}
+.custom-plan-actions,.custom-plan-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.custom-plan-actions button,.custom-plan-name button{margin:0}
+.custom-plan-actions .delete-plan{color:#ffc0ba}
+.custom-plan-name input{width:auto;flex:1;min-width:120px;margin:0}
+.custom-plan-name small{flex-basis:100%}
 .plan-switch button,.plan-week button{margin:0;min-height:44px}
 .plan-week{margin:12px 0 0}
 .plan-week button{flex:1;min-width:42px;padding:6px 4px}
@@ -34,31 +40,72 @@
 .sprint-stopwatch h3,.sprint-stopwatch p,.sprint-stopwatch button{margin:0}
 .sprint-stopwatch strong{font-size:clamp(2rem,8vw,3rem);line-height:1}
 .sprint-stopwatch button{min-height:44px}
-.sprint-manual{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:10px}
-.sprint-manual input{width:95px}
+.sprint-stopwatch-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sprint-stopwatch-actions button:disabled{opacity:.55;cursor:default}
+.sprint-extra-row{display:grid;align-items:center;grid-template-columns:1fr minmax(90px,2fr);gap:8px;margin-top:6px}
+
+input[type="number"]{appearance:textfield;-moz-appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input:focus-visible{outline:2px solid #b9ed65;outline-offset:1px}
+.number-field{display:flex;align-items:stretch;min-width:0;min-height:48px;border:1px solid #465566;border-radius:10px;background:#303c48;overflow:hidden}
+.number-field:focus-within{border-color:#b9ed65;outline:1px solid #b9ed65}
+.number-field input,.set-row .number-field input{flex:1;min-width:0;width:100%;margin:0;padding:7px;border-radius:0;background:transparent;outline:none}
+.number-field:focus-within .number-adjust{display:grid}
+.number-adjust{display:none;grid-template-rows:1fr 1fr;flex:0 0 30px;border-left:1px solid #465566}
+.number-adjust button{display:grid;place-items:center;min-height:23px;margin:0;padding:0;border-radius:0;background:#25303b;color:#edf2f6}
+.number-adjust button + button{border-top:1px solid #465566}
+.number-adjust button:hover,.number-adjust button:focus-visible{background:#3a4a58;color:#b9ed65}
+.number-adjust button:focus-visible{outline:2px solid #b9ed65;outline-offset:-2px}
+.number-adjust button:disabled{opacity:.45;cursor:default}
+.number-adjust span{width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(1px) rotate(225deg)}
+.number-adjust button + button span{transform:translateY(-1px) rotate(45deg)}
+.cycle-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cycle-controls button{margin:0}
+
+.training-overview{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.phase-badge{padding:5px 9px;border:1px solid #b9ed65;border-radius:8px;color:#b9ed65;font-weight:bold}
+.rir-controls{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:12px}
+.rir-controls button{min-width:36px;min-height:38px;margin:0;padding:6px 8px}
+.next-target{display:block;margin:7px 0;color:#d4e7ab}
+
+.cycle-reference{margin-top:12px}
+.cycle-reference summary{cursor:pointer;padding:5px 0}
+.cycle-table{width:100%;margin-top:8px;border-collapse:collapse;font-size:.9rem}
+.cycle-table th,.cycle-table td{text-align:left;padding:8px 3px;border-bottom:1px solid #465566}
+.cycle-table th{color:#aab8c5;font-size:.8rem}
+.training-cycle-labels{text-align:right}
+.training-cycle-labels small{display:block;margin-top:3px}
 </style><h1>BEYOND FAST</h1><small>TRAIN · TRACK · PROGRESS</small><nav class="tabs" aria-label="训练功能">
 <button type="button" data-view="training" class="primary" aria-pressed="true">训练</button>
 <button type="button" data-view="sprints" aria-pressed="false">冲刺</button>
 <button type="button" data-view="calendar" aria-pressed="false">日历</button>
 <button type="button" data-view="plan" aria-pressed="false">计划</button>
 </nav>
-<div id="training"><section><select id="day" aria-label="训练日"></select><div id="summary"></div><progress id="progress" aria-label="本次训练完成组数"></progress></section><main id="work"></main><button class="primary" onclick="finish()">保存本次训练</button><button onclick="resetDay()">重置今日</button></div>
+<div id="training"><section><div class="training-overview">
+<div><select id="day" aria-label="训练日"></select><div id="summary"></div></div>
+<div class="training-cycle-labels">
+<span id="deload-badge" class="phase-badge" hidden>减载周</span>
+<small id="training-rir-target" hidden></small>
+</div>
+</div><progress id="progress" aria-label="本次训练完成组数"></progress></section><main id="work"></main><button class="primary" onclick="finish()">保存本次训练</button><button onclick="resetDay()">重置</button></div>
 <div id="sprints" hidden>
-<section><h2>冲刺</h2>
-<span id="scheduled-sprint-day"><label for="sprint-day">训练日</label><select id="sprint-day"></select></span>
-<label for="sprint-distance">距离</label>
+<section>
+<label for="sprint-distance">专项</label>
 <select id="sprint-distance"><option value="50">50 米</option><option value="100">100 米</option></select>
+<span id="scheduled-sprint-day"><label for="sprint-day">训练日</label><select id="sprint-day"></select></span>
+<p id="sprint-summary"></p>
+<progress id="sprint-progress" max="1" value="0" aria-label="计划冲刺完成次数" hidden></progress>
 <div class="sprint-stopwatch">
 <h3>秒表</h3>
 <p class="sprint-result"><strong id="sprint">0.00</strong> 秒</p>
+<div class="sprint-stopwatch-actions">
 <button type="button" onclick="toggleSprint()" id="start">开始</button>
-</div><div class="sprint-manual">
-<label for="sprint-manual">手动填写成绩（秒）</label>
-<input id="sprint-manual" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="例如 8.42">
-<button class="primary" id="save-sprint-time" onclick="saveSprint()">保存成绩</button>
-</div><p id="sprint-status" role="status" hidden></p></section>
+<button class="primary" type="button" id="save-sprint-time" onclick="saveSprint()" disabled>记录成绩</button>
+</div></div><p id="sprint-status" role="status" hidden></p></section>
 <div id="sprint-work"></div>
-<button class="primary" id="save-sprint-sets" onclick="finishSprintSets()">保存冲刺组数</button>
+<button class="primary" id="save-sprint-sets" onclick="finishSprintSets()">保存本次训练</button>
+<button type="button" onclick="resetSprint()">重置</button>
 </div>
 <section id="calendar" hidden>
 <div class="line"><button id="previous-month" aria-label="上个月">‹</button><h2 id="calendar-month"></h2><button id="next-month" aria-label="下个月">›</button></div>
@@ -70,17 +117,50 @@
 <button onclick="exportData()">导出历史记录</button>
 </section>
 <div id="plan" hidden>
+<section aria-labelledby="cycle-heading">
+<h3 id="cycle-heading">训练周期</h3>
+<p id="cycle-status" aria-live="polite"></p>
+<progress id="cycle-progress" max="28" value="0" aria-label="当前阶段进度"></progress>
+<small id="cycle-note"></small>
+<div class="cycle-controls">
+<button class="primary" id="cycle-start" type="button">开始 4 周渐进</button>
+<button id="cycle-next" type="button" hidden>下一周</button>
+<button id="cycle-deload" type="button">进入减载</button>
+</div>
+<details class="cycle-reference">
+<summary>查看各周目标</summary>
+<table class="cycle-table">
+<thead><tr><th scope="col">周数</th><th scope="col">阶段</th><th scope="col">目标 RIR</th><th scope="col">组数</th></tr></thead>
+<tbody id="cycle-reference-rows"></tbody>
+</table>
+</details>
+</section>
 <section aria-labelledby="current-plan-heading">
 <h2 id="current-plan-heading">选择计划</h2>
 <div id="plan-options" class="plan-switch" role="group" aria-label="训练计划"></div>
+<div id="custom-plan-actions" class="custom-plan-actions" hidden>
+<button id="rename-custom-plan" type="button">重命名</button>
+<button id="delete-custom-plan" class="delete-plan" type="button">删除</button>
+</div>
+<form id="custom-plan-name" class="custom-plan-name" hidden>
+<label for="custom-name-input">计划名称</label>
+<input id="custom-name-input" type="text" maxlength="40" required>
+<button class="primary" type="submit">保存名称</button>
+<button id="cancel-custom-name" type="button">取消</button>
+<small id="custom-name-feedback" role="status" hidden></small>
+</form>
 <div id="plan-week" class="plan-week" role="group" aria-label="查看每日安排"></div>
 <small id="plan-note" class="plan-note" hidden></small>
 </section>
-<section id="plan-day-details" class="plan-day">
+<section id="plan-day-details" class="plan-day" hidden>
 </section>
-<section><h3>编辑计划</h3><small>让 AI 按下方 JSON 格式生成计划，粘贴后导入。<br>每个动作格式：[名称,组数,目标次数]。</small><textarea id="editor"></textarea><button onclick="copyPrompt()">复制指令</button><button class="primary" onclick="importPlan()">保存计划</button></section></div><script>
+<section><h3>编辑计划</h3><small>让 AI 按下方 JSON 格式生成计划，粘贴后导入。<br>每个动作格式：[名称,组数,目标次数]。</small><textarea id="editor"></textarea><button onclick="copyPrompt()">复制指令</button><button class="primary" onclick="importPlan()">保存计划</button><button type="button" onclick="importPlan(true)">另存为新计划</button></section>
+</div><script>
 const initial={'周一 Push 1':[['平板卧推',4,'8–12'],['上斜卧推',2,'8–12'],['侧平举',4,'12–20'],['绳索下压',3,'10–15']],'周二 Pull 1':[['高位下拉',4,'8–12'],['绳索划船',2,'8–12'],['面拉',2,'12–20'],['绳索弯举',3,'10–15'],['锤式弯举',2,'10–15']],'周三 Legs 1':[['50米冲刺',4,'趟'],['腿举',3,'8–10'],['罗马尼亚硬拉',2,'8–10'],['腿弯举',2,'10–12'],['单腿提踵',2,'8–12'],['绳索卷腹',3,'12–15']],'周四 Push 2':[['上斜卧推',4,'8–12'],['平板卧推',2,'8–12'],['侧平举',4,'12–20'],['过顶臂屈伸',3,'10–15']],'周五 Pull 2':[['绳索划船',4,'8–12'],['高位下拉',2,'8–12'],['面拉',2,'12–20'],['绳索弯举',2,'10–15'],['锤式弯举',3,'10–15']],'周六 Legs 2':[['100米冲刺',3,'趟'],['腿举',2,'8–10'],['罗马尼亚硬拉',2,'8–10'],['腿弯举',2,'10–12'],['绳索卷腹',3,'12–15']]};let db;try{db=JSON.parse(localStorage.beyondFast)||{}}catch{db={}};db.logs ??= {};
 db.history ??= [];
+db.sprintDrafts ??= {};
+db.sprintSessionNumber ??= 0;
+db.cycles ??= {};
 const workoutA = [
   ['普通俯卧撑',3,'15–20'], ['下斜俯卧撑',3,'10–15'], ['双杠臂屈伸',3,'8–12'],
   ['侧平举',4,'15–20'], ['健腹轮',3,'8–15']
@@ -105,8 +185,25 @@ if (!db.planId) {
   db.planId = db.legacyPlanId;
   if (custom) db.customPlan = db.plan;
 }
-db.plan = db.planId === 'custom' && db.customPlan
-  ? db.customPlan : plans.find(plan => plan.id === db.planId)?.schedule ?? initial;
+db.customPlans ??= [];
+db.nextCustomPlanNumber ??= 1;
+if (db.customPlan) {
+  db.customPlans.push({
+    id:'custom',
+    name:'自定义计划 '+db.nextCustomPlanNumber++,
+    schedule:db.customPlan,
+    sessionKey:db.customRevision ? 'custom:'+db.customRevision : 'custom'
+  });
+  delete db.customPlan;
+  delete db.customRevision;
+}
+
+function selectedCustomPlan() {
+  return db.customPlans.find(plan => plan.id === db.planId);
+}
+const savedPlan = [...plans,...db.customPlans].find(plan => plan.id === db.planId) ?? plans[0];
+db.planId = savedPlan.id;
+db.plan = savedPlan.schedule;
 const $=x=>document.getElementById(x);const dateKey = value => [
   value.getFullYear(), String(value.getMonth()+1).padStart(2,'0'),
   String(value.getDate()).padStart(2,'0')
@@ -126,13 +223,12 @@ function trainingGroups() {
 }
 let day = defaultDay(), sprintDay;
 function save(){try{localStorage.beyondFast=JSON.stringify(db)}catch{alert('浏览器无法保存，请导出记录')}}
-function key(trainingDay = day) {
-  const planKey = db.planId === 'custom' && db.customRevision
-    ? 'custom:'+db.customRevision : db.planId;
-  const session = date()+' '+trainingDay;
+function key(trainingDay = day, deload = false) {
+  const planKey = selectedCustomPlan()?.sessionKey ?? db.planId;
+  const session = (deload ? 'deload ' : '')+date()+' '+trainingDay;
   return planKey === db.legacyPlanId ? session : planKey+' '+session;
 }
-function log(trainingDay){return db.logs[key(trainingDay)]??={}}
+function log(trainingDay,deload){return db.logs[key(trainingDay,deload)]??={}}
 function el(tag,txt,parent){let e=document.createElement(tag);e.textContent=txt;parent.append(e);return e}
 function options() {
   const trainingSelect = $('day');
@@ -142,13 +238,7 @@ function options() {
     el('option',group.title,trainingSelect).value = value;
   }
   trainingSelect.value = day;
-  const sprintDays = Object.keys(db.plan).filter(label => db.plan[label].some(([name]) => isSprint(name)));
-  if (!sprintDays.includes(sprintDay)) sprintDay = defaultDay(sprintDays);
-  const sprintSelect = $('sprint-day');
-  sprintSelect.replaceChildren();
-  for (const label of sprintDays) el('option',label,sprintSelect).value = label;
-  if (sprintDay) sprintSelect.value = sprintDay;
-  $('scheduled-sprint-day').hidden = !sprintDays.length;
+  updateSprintDays();
 }
 $('day').onchange = () => {
   day = $('day').value;
@@ -156,21 +246,45 @@ $('day').onchange = () => {
 };
 $('sprint-day').onchange = () => {
   sprintDay = $('sprint-day').value;
-  selectSprintDistance();
   render();
 };
-function selectSprintDistance() {
-  const exercise = db.plan[sprintDay]?.find(([name]) => isSprint(name));
-  const match = exercise?.[0].match(/(?:^|[^0-9])(50|100)\s*(?:米|m\b)/i);
-  if (match && !sprintAttempt) $('sprint-distance').value = match[1];
-}
+$('sprint-distance').onchange = () => {
+  updateSprintDays();
+  $('sprint').textContent = '0.00';
+  sprintStatus('');
+  render();
+};
 function isSprint(name) { return /冲刺|\bsprints?\b/i.test(name); }
+function sprintDistance(name) {
+  return Number(name.match(/(?:^|[^0-9])(\d+)\s*(?:米|m\b)/i)?.[1]) || undefined;
+}
+function chosenSprintDistance() {
+  return Number($('sprint-distance').value) || 50;
+}
+function sprintExercises(trainingDay) {
+  const distance = chosenSprintDistance();
+  return (db.plan[trainingDay] ?? [])
+    .map((exercise,i) => ({exercise,i,sprint:true,trainingDay}))
+    .filter(({exercise:[name]}) => isSprint(name) && (sprintDistance(name) ?? distance) === distance);
+}
+function sprintRecords(trainingDay,name) {
+  return log(sprintDistance(name) ? trainingDay : trainingDay+' '+chosenSprintDistance()+' 米');
+}
+function updateSprintDays() {
+  const sprintDays = Object.keys(db.plan).filter(label => sprintExercises(label).length);
+  if (!sprintDays.includes(sprintDay)) sprintDay = defaultDay(sprintDays);
+  const select = $('sprint-day');
+  select.replaceChildren();
+  for (const label of sprintDays) el('option',label,select).value = label;
+  if (sprintDay) select.value = sprintDay;
+  $('scheduled-sprint-day').hidden = !sprintDays.length;
+}
 
 function recentStrengthSets() {
   const byExercise = new Map();
   for (let i = db.history.length - 1; i >= 0; i--) {
-    const {plan, sets} = db.history[i];
-    if (!Array.isArray(plan) || !sets) continue;
+    const {plan, sets, phase} = db.history[i];
+    if (phase === 'deload' || !Array.isArray(plan) || !sets) continue;
     plan.forEach(([name, count], exerciseIndex) => {
       const exercise = name.trim();
       if (isSprint(name) || byExercise.has(exercise)) return;
@@ -195,51 +309,255 @@ function setValues(rows, field, previous = []) {
   });
 }
 
+function daysSince(start) {
+  return Math.max(0,Math.floor((Date.parse(date())-Date.parse(start))/86400000));
+}
+
+const weeklyRir = ['3','2–3','2','1–2'];
+const deloadRir = '4–5';
+const cycleReference = $('cycle-reference-rows');
+for (const [index,rir] of [...weeklyRir,deloadRir].entries()) {
+  const week = index+1;
+  const row = el('tr','',cycleReference);
+  const label = el('th','第 '+week+' 周',row);
+  label.scope = 'row';
+  const isDeload = week === 5;
+  el('td',isDeload ? '减载' : '渐进训练',row);
+  el('td',rir,row);
+  el('td',isDeload ? '50–60%' : '100%',row);
+}
+
+function progressionDays(cycle) {
+  return daysSince(cycle.start)+(cycle.progressOffset ?? 0);
+}
+
+function cyclePhase() {
+  const cycle = db.cycles[db.planId];
+  if (!cycle) return 'inactive';
+  if (cycle.finished) return 'complete';
+  if (cycle.deloadStart) return daysSince(cycle.deloadStart) < 7 ? 'deload' : 'complete';
+  return progressionDays(cycle) < 28 ? 'progressive' : 'review';
+}
+
+function currentRirTarget() {
+  const phase = cyclePhase();
+  if (phase === 'deload') return deloadRir;
+  if (phase === 'progressive') {
+    const week = Math.floor(progressionDays(db.cycles[db.planId])/7);
+    return weeklyRir[week];
+  }
+  return '';
+}
+
+function deloadCounts(exercises) {
+  let total = 0, assigned = 0;
+  return exercises.map(([name,count]) => {
+    if (isSprint(name)) return count;
+    total += count;
+    const reduced = Math.max(1,Math.round(total*0.55)-assigned);
+    assigned += reduced;
+    return reduced;
+  });
+}
+
+function showCycle() {
+  const cycle = db.cycles[db.planId];
+  const phase = cyclePhase();
+  const progress = $('cycle-progress');
+  const status = $('cycle-status');
+  const note = $('cycle-note');
+  const start = $('cycle-start');
+  const deload = $('cycle-deload');
+  progress.max = cycle?.deloadStart ? 7 : 28;
+  progress.value = cycle ? Math.min(progress.max,cycle.deloadStart ? daysSince(cycle.deloadStart) : progressionDays(cycle)) : 0;
+  $('cycle-next').hidden = phase !== 'progressive';
+  start.hidden = phase !== 'inactive' && phase !== 'complete';
+  start.textContent = phase === 'complete' ? '开始新周期' : '开始 4 周渐进';
+  deload.hidden = phase === 'complete';
+  deload.textContent = phase === 'deload' ? '结束减载' : '进入减载';
+  switch (phase) {
+    case 'inactive':
+      status.textContent = '尚未开始';
+      note.textContent = '默认 4 周渐进训练，之后检查是否进入 1 周减载。';
+      break;
+    case 'progressive':
+      status.textContent = '渐进训练 · 第 '+(Math.floor(progress.value/7)+1)+' / 4 周';
+      note.textContent = '目标 RIR '+currentRirTarget()+' · 保持 100% 计划组数';
+      break;
+    case 'review':
+      status.textContent = '已完成 4 周渐进';
+      note.textContent = '可以继续当前训练，或进入 1 周减载。';
+      break;
+    case 'deload':
+      status.textContent = '减载 · 第 '+(progress.value+1)+' / 7 天';
+      note.textContent = '目标 RIR '+deloadRir+' · 保留约 55% 计划组数';
+      break;
+    case 'complete':
+      status.textContent = '周期已结束';
+      note.textContent = '训练已恢复常规组数。';
+      break;
+  }
+}
+
+$('cycle-start').onclick = () => {
+  db.cycles[db.planId] = {start:date()};
+  save();
+  render();
+  showCycle();
+};
+$('cycle-next').onclick = () => {
+  if (cyclePhase() !== 'progressive') return;
+  const cycle = db.cycles[db.planId];
+  const elapsed = progressionDays(cycle);
+  cycle.progressOffset = (cycle.progressOffset ?? 0)+7-elapsed%7;
+  save();
+  render();
+  showCycle();
+};
+$('cycle-deload').onclick = () => {
+  const cycle = db.cycles[db.planId] ??= {start:date()};
+  if (cyclePhase() === 'deload') {
+    cycle.finished = true;
+  } else cycle.deloadStart = date();
+  save();
+  render();
+  showCycle();
+};
+
+function numberControls(container,input,step,label) {
+  const controls = el('div','',container);
+  controls.className = 'number-adjust';
+  return [1,-1].map(direction => {
+    const button = el('button','',controls);
+    button.type = 'button';
+    button.setAttribute('aria-label',(direction === 1 ? '增加 ' : '减少 ')+label);
+    el('span','',button).setAttribute('aria-hidden','true');
+    button.onpointerdown = event => {
+      if (document.activeElement === input) event.preventDefault();
+    };
+    button.onclick = () => {
+      if (input.disabled) return;
+      const minimum = Number(input.min) || 0;
+      const next = Math.max(minimum,(Number(input.value) || 0)+direction*step);
+      input.value = String(Number(next.toFixed(8)));
+      input.oninput?.();
+    };
+    return button;
+  });
+}
+
+function addRirControls(section,name,lastSet) {
+  if (!lastSet?.done) return;
+  const controls = el('div','',section);
+  controls.className = 'rir-controls';
+  controls.setAttribute('role','group');
+  controls.setAttribute('aria-label',name+' 末组 RIR');
+  el('small','末组还能做几次？（选填）',controls);
+  const buttons = new Map();
+  for (const value of ['0','1','2','3','4–5','6+']) {
+    const button = el('button',value,controls);
+    button.type = 'button';
+    buttons.set(value,button);
+    button.onclick = () => {
+      const current = String(lastSet.rir ?? '');
+      lastSet.rir = current === value || (value === '4–5' && ['4','5'].includes(current)) ? '' : value;
+      updateRirControls();
+      save();
+    };
+  }
+  function updateRirControls() {
+    const stored = String(lastSet.rir ?? '');
+    const selected = ['4','5'].includes(stored) ? '4–5' : stored;
+    for (const [value,button] of buttons) {
+      button.setAttribute('aria-pressed',String(value === selected));
+      button.classList.toggle('primary',value === selected);
+    }
+  }
+  updateRirControls();
+}
+
+function nextStrengthTarget(previous,count,target) {
+  const range = target.match(/^(\d+)\s*[–—-]\s*(\d+)(?:\s*\/侧)?$/);
+  if (!range || !previous || previous.length < count) return '';
+  const sets = previous.slice(0,count);
+  if (sets.some(set => !set || set.reps == null || set.reps === '' || Number(set.reps) <= 0)) return '';
+  const [,minimum,maximum] = range.map(Number);
+  const lastRir = Number.parseInt(sets.at(-1).rir,10);
+  if (sets.every(set => Number(set.reps) >= maximum)) {
+    if (!(lastRir >= 2)) return '本次建议：先保持上次重量';
+    const weight = sets[0].kg;
+    if (!sets.every(set => set.kg != null && set.kg !== '' && Number(set.kg) === Number(weight))) return '';
+    return Number(weight) > 0
+      ? '本次建议：加一个最小重量档，从 '+minimum+' 次开始'
+      : '本次建议：可尝试小幅加负重或提高动作难度';
+  }
+  return lastRir >= 1 ? '本次建议：保持重量，尝试多做 1 次' : '';
+}
+
 function render() {
   const work = $('work'), sprintWork = $('sprint-work');
   work.replaceChildren();
   sprintWork.replaceChildren();
-  let total = 0, done = 0;
+  let total = 0, done = 0, sprintTotal = 0, sprintDone = 0;
   const previousSets = recentStrengthSets();
+  const deload = cyclePhase() === 'deload';
+  const rirTarget = currentRirTarget();
+  const reduced = deload ? deloadCounts(db.plan[day]) : [];
   const exercises = [
-    ...db.plan[day].map((exercise,i) => ({exercise,i,sprint:false,trainingDay:day})),
-    ...(db.plan[sprintDay] ?? []).map((exercise,i) => ({exercise,i,sprint:true,trainingDay:sprintDay}))
-  ].filter(({exercise,sprint}) => isSprint(exercise[0]) === sprint);
-  exercises.forEach(({exercise:[name,count,target],i,sprint,trainingDay}) => {
-    const records = log(trainingDay);
+    ...db.plan[day].map((exercise,i) => ({exercise,i,sprint:false,trainingDay:day}))
+      .filter(({exercise:[name]}) => !isSprint(name)),
+    ...sprintExercises(sprintDay)
+  ];
+  exercises.forEach(({exercise:[name,regularCount,target],i,sprint,trainingDay}) => {
+    const count = !sprint && deload ? reduced[i] : regularCount;
+    const records = sprint ? sprintRecords(trainingDay,name) : log(trainingDay,deload);
     const section = el('section', '', sprint ? sprintWork : work);
     const heading = el('div', '', section);
     heading.className = 'exercise-heading';
     const title = el('div', '', heading);
-    el('h3', name, title);
-    el('small', count + ' 组 × ' + target, title);
+    el('h3',sprint && !sprintDistance(name) ? chosenSprintDistance()+' 米 · '+name : name,title);
+    el('small',sprint ? count+' 次' : deload ? count+' 组 · RIR '+deloadRir : count+' 组 × '+target,title);
     const restKey = db.planId+' '+trainingDay+' '+i;
     if (!sprint) addRestControls(heading, name, restKey);
-    const inputs = {kg: [], reps: []};
+    const fields = sprint ? [['kg','秒']] : [['kg','kg'],['reps','次数']];
+    const inputs = Object.fromEntries(fields.map(([field]) => [field,[]]));
     const rows = Array.from({length: count}, (_, j) => records[i+'-'+j] ??= {done:false});
     const previous = previousSets.get(name.trim());
+    if (!sprint && !deload) {
+      const recommendation = nextStrengthTarget(previous,count,target);
+      if (recommendation) el('small',recommendation,title).className = 'next-target';
+    }
     function refresh(field) {
-      setValues(rows,field,previous).forEach((value,j) => {
+      const values = sprint ? rows.map(row => row[field] ?? '') : setValues(rows,field,previous);
+      values.forEach((value,j) => {
         const input = inputs[field][j];
         if (input !== document.activeElement) input.value = value;
       });
     }
     rows.forEach((row, j) => {
-      if (!sprint) {
+      if (sprint) {
+        sprintTotal++;
+        if (row.done) sprintDone++;
+      } else {
         total++;
         if (row.done) done++;
       }
       const line = el('div', '', section);
-      line.className = 'set-row';
+      line.className = sprint ? 'set-row sprint-set-row' : 'set-row';
       el('span', String(j+1), line);
-      for (const [field, label] of [['kg', sprint ? '秒' : 'kg'], ['reps','次数']]) {
-        const input = el('input', '', line);
+      for (const [field, label] of fields) {
+        const container = el('div','',line);
+        container.className = 'number-field';
+        const input = el('input', '', container);
         inputs[field].push(input);
         input.type = 'number';
         input.min = '0';
         input.step = field === 'reps' ? '1' : 'any';
+        input.inputMode = field === 'reps' ? 'numeric' : 'decimal';
         input.placeholder = label;
-        input.setAttribute('aria-label', name+' 第'+(j+1)+'组 '+label);
+        const description = name+' 第'+(j+1)+(sprint ? '次 ' : '组 ')+label;
+        input.setAttribute('aria-label',description);
+        numberControls(container,input,field === 'reps' ? 1 : sprint ? 0.01 : 0.5,description);
         input.oninput = () => {
           row[field] = input.value === '' ? null : input.value;
           if (row.acceptedDefaults) delete row.acceptedDefaults[field];
@@ -265,8 +583,18 @@ function render() {
       };
     });
     Object.keys(inputs).forEach(refresh);
+    if (!sprint) addRirControls(section,name,rows.at(-1));
   });
-  $('save-sprint-sets').hidden = !sprintWork.children.length;
+  const extras = renderExtraSprintResults(sprintWork);
+  $('sprint-summary').textContent = sprintTotal
+    ? sprintDone+' / '+sprintTotal+' 次完成'+(extras ? ' · 额外 '+extras+' 次' : '')
+    : extras ? extras+' 次完成' : '当前计划没有安排 '+chosenSprintDistance()+' 米冲刺，可用秒表记录成绩。';
+  $('sprint-progress').hidden = !sprintTotal;
+  $('sprint-progress').max = Math.max(1,sprintTotal);
+  $('sprint-progress').value = sprintDone;
+  $('deload-badge').hidden = !deload;
+  $('training-rir-target').hidden = !rirTarget;
+  $('training-rir-target').textContent = rirTarget ? '目标 RIR '+rirTarget : '';
   $('summary').textContent = done+' / '+total+' 组完成';
   $('progress').max = Math.max(1,total);
   $('progress').value = done;
@@ -274,15 +602,47 @@ function render() {
   showHistory();
 }
 
-function saveSets(sprintOnly) {
-  const trainingDay = sprintOnly ? sprintDay : day;
-  if (!trainingDay) return;
+function renderExtraSprintResults(parent) {
+  const times = db.sprintDrafts[sprintDraftKey()]?.extraTimes;
+  if (!times?.length) return 0;
+  const section = el('section','',parent);
+  el('h3',sprintDay ? '额外冲刺成绩' : '冲刺成绩',section);
+  times.forEach((time,index) => {
+    const row = el('div','',section);
+    row.className = 'sprint-extra-row';
+    el('span','第 '+(index+1)+' 次',row);
+    const container = el('div','',row);
+    container.className = 'number-field';
+    const input = el('input','',container);
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.min = '0.01';
+    input.step = '0.01';
+    input.value = time;
+    input.setAttribute('aria-label','第 '+(index+1)+' 次冲刺秒数');
+    numberControls(container,input,0.01,'第 '+(index+1)+' 次冲刺秒数');
+    input.oninput = () => {
+      const seconds = Number(input.value);
+      if (Number.isFinite(seconds) && seconds >= 0.01) {
+        times[index] = seconds.toFixed(2);
+        save();
+      }
+    };
+    input.onblur = () => {input.value = times[index];};
+  });
+  return times.length;
+}
+
+function finish() {
   const sets = {};
-  const records = log(trainingDay);
-  const previousSets = sprintOnly ? new Map() : recentStrengthSets();
-  db.plan[trainingDay].forEach(([name, count], i) => {
-    if (isSprint(name) !== sprintOnly) return;
-    const rows = Array.from({length:count}, (_, j) => records[i+'-'+j]);
+  const deload = cyclePhase() === 'deload';
+  const reduced = deload ? deloadCounts(db.plan[day]) : [];
+  const previousSets = recentStrengthSets();
+  const records = log(day,deload);
+  db.plan[day].forEach(([name,regularCount],i) => {
+    if (isSprint(name)) return;
+    const count = deload ? reduced[i] : regularCount;
+    const rows = Array.from({length:count}, (_,j) => records[i+'-'+j]);
     const previous = previousSets.get(name.trim());
     const kg = setValues(rows,'kg',previous);
     const reps = setValues(rows,'reps',previous);
@@ -290,18 +650,20 @@ function saveSets(sprintOnly) {
       if (row) sets[i+'-'+j] = {...row,kg:kg[j],reps:reps[j]};
     });
   });
-  db.history.push({date:date(), day:sprintOnly ? trainingDay+' 冲刺' : trainingDay, sets, plan:db.plan[trainingDay]});
+  db.history.push({date:date(),day,sets,plan:db.plan[day],...(deload ? {phase:'deload'} : {})});
   save();
   showHistory();
   alert('训练已保存');
 }
-function finish() { saveSets(false); }
-function finishSprintSets() { saveSets(true); }
-function resetDay(){if(confirm('清空今日记录？')){delete db.logs[key()];save();render()}}let selectedDate = date();
+function resetDay(){if(confirm('清空今日记录？')){delete db.logs[key(day,cyclePhase() === 'deload')];save();render()}}let selectedDate = date();
 let month = new Date();
 month.setDate(1);
 
 function historyLabel(entry) {
+  if (entry.sprintCount !== undefined) {
+    const times = entry.sprintTimes.length ? ' · '+entry.sprintTimes.join(' / ')+' 秒' : '';
+    return entry.day+' · '+entry.distance+' 米 · '+entry.sprintCount+' 次'+times;
+  }
   return entry.day+' · '+(entry.seconds !== undefined
     ? (entry.distance ? entry.distance+' 米 · ' : '')+entry.seconds+' 秒'
     : Object.values(entry.sets ?? {}).filter(set => set.done).length+' 组');
@@ -367,10 +729,10 @@ function selectPlan(plan) {
   db.planId = plan.id;
   db.plan = plan.schedule;
   if (changed || !Object.hasOwn(db.plan,day)) day = defaultDay();
-  previewDay = day;
+  previewDay = undefined;
+  $('custom-plan-name').hidden = true;
   save();
   options();
-  selectSprintDistance();
   render();
   loadPlan();
   showCurrentPlan(plan.id);
@@ -379,7 +741,7 @@ function selectPlan(plan) {
 function showCurrentPlan(focusPlan) {
   const options = $('plan-options');
   options.replaceChildren();
-  const available = db.customPlan ? [...plans,{id:'custom',name:'自定义计划',schedule:db.customPlan}] : plans;
+  const available = [...plans,...db.customPlans];
   for (const plan of available) {
     const active = db.planId === plan.id;
     const button = el('button',plan.name,options);
@@ -390,10 +752,11 @@ function showCurrentPlan(focusPlan) {
     };
     if (plan.id === focusPlan) button.focus();
   }
+  $('custom-plan-actions').hidden = !selectedCustomPlan();
 
   const week = $('plan-week');
   week.replaceChildren();
-  if (!previewDay || !Object.hasOwn(db.plan,previewDay)) previewDay = day;
+  if (!Object.hasOwn(db.plan,previewDay)) previewDay = undefined;
   const dayButtons = new Map();
   for (const group of trainingGroups()) {
     const weekday = group.title.match(/^(?:周|星期)([一二三四五六日天])/);
@@ -401,7 +764,7 @@ function showCurrentPlan(focusPlan) {
     button.setAttribute('aria-label',group.title);
     dayButtons.set(group,button);
     button.onclick = () => {
-      previewDay = defaultDay(group.days);
+      previewDay = group.days.includes(previewDay) ? undefined : defaultDay(group.days);
       showPlanDay(dayButtons);
     };
   }
@@ -414,15 +777,18 @@ function showCurrentPlan(focusPlan) {
       if (isSprint(name)) sprints += count;
       else strengthSets += count;
     }
-    note.textContent = restDays+' · 每周 '+strengthSets+' 组'+(sprints ? '力量训练＋'+sprints+' 趟冲刺' : '');
+    note.textContent = restDays+' · 每周 '+strengthSets+' 组'+(sprints ? '力量训练＋'+sprints+' 次冲刺' : '');
   }
   showPlanDay(dayButtons);
+  showCycle();
 }
 
 function showPlanDay(buttons) {
   for (const [group,button] of buttons) button.setAttribute('aria-pressed',String(group.days.includes(previewDay)));
   const details = $('plan-day-details');
   details.replaceChildren();
+  details.hidden = !previewDay;
+  if (!previewDay) return;
   const group = trainingGroups().find(item => item.days.includes(previewDay));
   el('h3',db.planId === 'four' ? group.title : previewDay,details);
   const list = el('ul','',details);
@@ -430,7 +796,7 @@ function showPlanDay(buttons) {
   for (const [name,count,target] of db.plan[previewDay]) {
     const row = el('li','',list);
     el('span',name,row);
-    const dose = isSprint(name) && target === '趟' ? count+' 趟' : count+' 组 × '+target;
+    const dose = isSprint(name) ? count+' 次' : count+' 组 × '+target;
     el('small',dose,row);
   }
 }
@@ -447,6 +813,7 @@ tabs.forEach(button => {
     $('calendar-history').hidden = button.dataset.view !== 'calendar';
     if (button.dataset.view === 'calendar') renderCalendar();
     if (button.dataset.view === 'plan') showCurrentPlan();
+    if (button.dataset.view === 'training') render();
   };
 });
 const restDurations = new Map();
@@ -530,22 +897,39 @@ function rest(key, seconds) {
   if (restEnds.size && restInterval === undefined) restInterval = setInterval(updateRestClocks,200);
 }
 
-let sprintStart, sprintInterval, sprintAttempt;
-function sprintContext() {
-  return {date:date(),day:sprintDay ? sprintDay+' 冲刺' : '冲刺',distance:Number($('sprint-distance').value)};
+let sprintStart, sprintInterval, sprintAttempt, sprintElapsed;
+
+function sprintDraftKey() {
+  return key(sprintDay ?? '冲刺')+' @'+chosenSprintDistance();
 }
+
+function sprintDraft(draftKey) {
+  return db.sprintDrafts[draftKey] ??= {
+    id:++db.sprintSessionNumber,
+    extraTimes:[]
+  };
+}
+
+function sprintContext() {
+  return {
+    draftKey:sprintDraftKey(),
+    entry:{date:date(),day:sprintDay ? sprintDay+' 冲刺' : '冲刺',distance:chosenSprintDistance()},
+    planned:sprintExercises(sprintDay).map(({exercise:[name,count],i}) => ({
+      records:sprintRecords(sprintDay,name),count,index:i
+    }))
+  };
+}
+
 function sprintStatus(message) {
   $('sprint-status').textContent = message;
   $('sprint-status').hidden = !message;
 }
 function toggleSprint() {
   if (sprintStart !== undefined) {
-    const seconds = ((performance.now()-sprintStart)/1000).toFixed(2);
+    sprintElapsed = Math.max(0.01,(performance.now()-sprintStart)/1000).toFixed(2);
     sprintStart = undefined;
     clearInterval(sprintInterval);
-    $('sprint').textContent = seconds;
-    $('sprint-manual').value = seconds;
-    $('sprint-manual').disabled = false;
+    $('sprint').textContent = sprintElapsed;
     $('save-sprint-time').disabled = false;
     $('start').textContent = '开始';
     return;
@@ -555,7 +939,7 @@ function toggleSprint() {
   sprintStatus('');
   $('sprint-distance').disabled = true;
   $('sprint-day').disabled = true;
-  $('sprint-manual').disabled = true;
+  sprintElapsed = undefined;
   $('save-sprint-time').disabled = true;
   $('start').textContent = '停止';
   $('sprint').textContent = '0.00';
@@ -564,23 +948,122 @@ function toggleSprint() {
   },30);
 }
 function saveSprint() {
-  if (sprintStart !== undefined) return;
-  const seconds = Number($('sprint-manual').value);
-  if (!Number.isFinite(seconds) || seconds < 0.01) {
-    sprintStatus('请输入有效的冲刺秒数。');
-    $('sprint-manual').focus();
-    return;
-  }
-  db.history.push({...sprintAttempt ?? sprintContext(),seconds:seconds.toFixed(2)});
+  if (sprintStart !== undefined || !sprintAttempt || sprintElapsed === undefined) return;
+  const {draftKey,planned} = sprintAttempt;
+  const time = sprintElapsed;
+  const empty = planned.flatMap(({records,count,index}) =>
+    Array.from({length:count},(_,j) => records[index+'-'+j] ??= {done:false})
+  ).find(row => !row.done && (row.kg == null || row.kg === ''));
+  if (empty) {
+    empty.kg = time;
+    empty.done = true;
+  } else sprintDraft(draftKey).extraTimes.push(time);
   sprintAttempt = undefined;
   $('sprint-distance').disabled = false;
   $('sprint-day').disabled = false;
-  $('sprint-manual').value = '';
-  sprintStatus('成绩已保存。');
+  sprintElapsed = undefined;
+  $('save-sprint-time').disabled = true;
+  sprintStatus('成绩已记录，保存本次训练后会出现在日历。');
   save();
+  render();
+}
+function finishSprintSets() {
+  if (sprintStart !== undefined || sprintAttempt) {
+    sprintStatus('请先结束计时，并点「记录成绩」。');
+    return;
+  }
+  const {draftKey,entry,planned} = sprintContext();
+  const sets = {};
+  for (const {records,count,index} of planned) {
+    for (let j = 0; j < count; j++) {
+      const row = records[index+'-'+j];
+      if (row?.done) sets[index+'-'+j] = {...row};
+    }
+  }
+  const savedRows = Object.values(sets);
+  const extraTimes = db.sprintDrafts[draftKey]?.extraTimes ?? [];
+  const sprintCount = savedRows.length+extraTimes.length;
+  if (!sprintCount) {
+    sprintStatus('完成至少 1 次冲刺后再保存训练。');
+    return;
+  }
+  const sprintTimes = savedRows
+    .map(row => Number(row.kg))
+    .filter(seconds => Number.isFinite(seconds) && seconds > 0)
+    .map(seconds => seconds.toFixed(2))
+    .concat(extraTimes);
+  const {id} = sprintDraft(draftKey);
+  const record = {...entry,sprintSessionId:id,sprintCount,sprintTimes,sets,plan:db.plan[sprintDay]};
+  const index = db.history.findIndex(item => item.sprintSessionId === id);
+  if (index < 0) db.history.push(record);
+  else db.history[index] = record;
+  save();
+  sprintStatus('本次训练已保存，可在日历查看。');
   showHistory();
 }
-function loadPlan(){$('editor').value=JSON.stringify(db.plan,null,2)}function importPlan() {
+
+function resetSprint() {
+  if (!confirm('重置当前距离的本次冲刺？已保存的训练历史会保留。')) return;
+  const {draftKey,planned} = sprintContext();
+  for (const {records,count,index} of planned) {
+    for (let j = 0; j < count; j++) delete records[index+'-'+j];
+  }
+  delete db.sprintDrafts[draftKey];
+  clearInterval(sprintInterval);
+  sprintStart = undefined;
+  sprintAttempt = undefined;
+  $('sprint-distance').disabled = false;
+  $('sprint-day').disabled = false;
+  sprintElapsed = undefined;
+  $('save-sprint-time').disabled = true;
+  $('sprint').textContent = '0.00';
+  $('start').textContent = '开始';
+  sprintStatus('');
+  save();
+  render();
+}
+
+$('rename-custom-plan').onclick = () => {
+  const plan = selectedCustomPlan();
+  if (!plan) return;
+  $('custom-plan-name').hidden = false;
+  $('custom-name-feedback').hidden = true;
+  $('custom-name-input').value = plan.name;
+  $('custom-name-input').focus();
+};
+$('cancel-custom-name').onclick = () => {
+  $('custom-plan-name').hidden = true;
+  $('rename-custom-plan').focus();
+};
+$('custom-plan-name').onsubmit = event => {
+  event.preventDefault();
+  const plan = selectedCustomPlan();
+  if (!plan) return;
+  const name = $('custom-name-input').value.trim();
+  const used = [...plans,...db.customPlans].some(item => item.id !== plan.id && item.name === name);
+  if (!name || used) {
+    const feedback = $('custom-name-feedback');
+    feedback.textContent = used ? '已有同名计划，请换一个名称。' : '请输入计划名称。';
+    feedback.hidden = false;
+    return;
+  }
+  plan.name = name;
+  $('custom-plan-name').hidden = true;
+  save();
+  showCurrentPlan(plan.id);
+};
+$('delete-custom-plan').onclick = () => {
+  const plan = selectedCustomPlan();
+  if (!plan || !confirm('删除「'+plan.name+'」？已保存的训练历史会保留。')) return;
+  db.customPlans = db.customPlans.filter(item => item.id !== plan.id);
+  delete db.cycles[plan.id];
+  selectPlan(plans[0]);
+};
+
+function loadPlan() {
+  $('editor').value = JSON.stringify(db.plan,null,2);
+}
+function importPlan(asNew = false) {
   let schedule;
   try {
     schedule = JSON.parse($('editor').value);
@@ -592,9 +1075,23 @@ function loadPlan(){$('editor').value=JSON.stringify(db.plan,null,2)}function im
     alert('JSON 格式错误，请参考现有计划。');
     return;
   }
-  if (JSON.stringify(schedule) === JSON.stringify(db.plan)) return;
-  db.customRevision = Date.now().toString(36);
-  db.customPlan = schedule;
-  selectPlan({id:'custom',schedule});
+  if (!asNew && JSON.stringify(schedule) === JSON.stringify(db.plan)) return;
+  const existing = asNew ? undefined : selectedCustomPlan();
+  if (existing) {
+    existing.schedule = schedule;
+    existing.revision = (existing.revision ?? 0)+1;
+    existing.sessionKey = existing.id+':v'+existing.revision;
+    selectPlan(existing);
+    return;
+  }
+
+  let number, name;
+  do {
+    number = db.nextCustomPlanNumber++;
+    name = '自定义计划 '+number;
+  } while (db.customPlans.some(plan => plan.name === name));
+  const plan = {id:'custom-'+number,name,schedule};
+  db.customPlans.push(plan);
+  selectPlan(plan);
 }
-function copyPrompt(){let t='请输出纯 JSON，不要 Markdown。格式为 {"周一 Push":[["卧推",3,"8–12"]]}。根据我的要求修改以下计划：'+JSON.stringify(db.plan);if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{$('editor').value=t});else $('editor').value=t}function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='beyond-fast-records.json';a.click()}options();selectSprintDistance();render();loadPlan();</script></html>
+function copyPrompt(){let t='请输出纯 JSON，不要 Markdown。格式为 {"周一 Push":[["卧推",3,"8–12"]]}。根据我的要求修改以下计划：'+JSON.stringify(db.plan);if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{$('editor').value=t});else $('editor').value=t}function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='beyond-fast-records.json';a.click()}options();render();loadPlan();</script></html>
