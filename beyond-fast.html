@@ -8,14 +8,32 @@
 .calendar-grid button span{display:block;font-size:11px;line-height:12px}
 .set-row{display:grid;grid-template-columns:minmax(28px,1fr) minmax(0,2fr) minmax(0,2fr) minmax(54px,1fr);gap:4px;align-items:center}
 .set-row input{box-sizing:border-box;width:100%;min-width:0;margin:3px 0}
+
+.exercise-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.exercise-heading h3{margin:4px 0}
+.exercise-rest{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px}
+.exercise-rest select,.exercise-rest button{padding:6px 8px;margin:0;font-size:14px}
+.exercise-rest time,.sprint-result{font-variant-numeric:tabular-nums}
+.history-row{gap:8px;border-bottom:1px solid #303c48;padding:5px 0}
+.history-row p{margin:8px 0}
+.history-row button{padding:6px 10px;color:#ffc0ba}
+
+.plan-day{border-bottom:1px solid #303c48;padding:10px 0}
+.plan-day summary{cursor:pointer;padding:4px 0}
+.plan-day ul{margin:8px 0;padding-left:22px}
+.plan-day li{padding:3px 0}
 </style><h1>BEYOND FAST</h1><small>TRAIN · TRACK · PROGRESS</small><nav class="tabs" aria-label="训练功能">
 <button type="button" data-view="training" class="primary" aria-pressed="true">训练</button>
 <button type="button" data-view="sprints" aria-pressed="false">冲刺</button>
 <button type="button" data-view="calendar" aria-pressed="false">日历</button>
+<button type="button" data-view="plan" aria-pressed="false">计划</button>
 </nav>
-<section><select id="day" aria-label="训练计划"></select><div id="summary"></div><progress id="progress"></progress></section><div id="training"><main id="work"></main><section><div class="line"><b>休息计时</b><strong id="clock">00:00</strong></div><button onclick="rest(60)">60秒</button><button onclick="rest(90)">90秒</button><button onclick="rest(120)">120秒</button><button onclick="rest(180)">180秒</button><button onclick="rest(0)">停止</button></section><button class="primary" onclick="finish()">保存本次训练</button><button onclick="resetDay()">重置今日</button></div>
+<section><select id="day" aria-label="训练计划"></select><div id="summary"></div><progress id="progress"></progress></section><div id="training"><main id="work"></main><button class="primary" onclick="finish()">保存本次训练</button><button onclick="resetDay()">重置今日</button></div>
 <div id="sprints" hidden>
-<section><h2>冲刺</h2><b>冲刺秒表</b> <strong id="sprint">0.00</strong><button onclick="toggleSprint()" id="start">开始</button><button onclick="saveSprint()">保存成绩</button></section>
+<section><h2>冲刺</h2>
+<label for="sprint-distance">距离</label>
+<select id="sprint-distance"><option value="50">50 米</option><option value="100">100 米</option></select>
+<span class="sprint-result">成绩 <strong id="sprint">0.00</strong> 秒</span><button onclick="toggleSprint()" id="start">开始</button><button onclick="saveSprint()">保存成绩</button></section>
 <div id="sprint-work"></div>
 <button class="primary" id="save-sprint-sets" onclick="finishSprintSets()">保存冲刺组数</button>
 </div>
@@ -24,7 +42,13 @@
 <div id="calendar-grid" class="calendar-grid"></div>
 <h3 id="selected-date"></h3><div id="calendar-records"></div>
 </section>
-<section><h3>训练历史</h3><div id="history"></div><button onclick="exportData()">导出记录</button></section><section><h3>AI 计划导入 / 编辑</h3><small>让 AI 按下方 JSON 格式生成计划，粘贴后导入。每个动作格式：[名称,组数,目标次数]。无需 API 密钥。</small><textarea id="editor"></textarea><button onclick="loadPlan()">显示当前计划</button><button class="primary" onclick="importPlan()">导入计划</button><button onclick="copyPrompt()">复制 AI 指令</button></section><script>
+<section><h3>训练历史</h3><div id="history"></div><button onclick="exportData()">导出记录</button></section><div id="plan" hidden>
+<section aria-labelledby="current-plan-heading">
+<h2 id="current-plan-heading">当前计划</h2>
+<p id="plan-frequency"></p>
+<div id="plan-days"></div>
+</section>
+<section><h3>导入 / 编辑计划</h3><small>让 AI 按下方 JSON 格式生成计划，粘贴后导入。每个动作格式：[名称,组数,目标次数]。无需 API 密钥。</small><textarea id="editor"></textarea><button onclick="loadPlan()">显示当前计划</button><button class="primary" onclick="importPlan()">导入计划</button><button onclick="copyPrompt()">复制 AI 指令</button></section></div><script>
 const initial={'周一 Push 1':[['平板卧推',4,'8–12'],['上斜卧推',2,'8–12'],['侧平举',4,'12–20'],['绳索下压',3,'10–15']],'周二 Pull 1':[['高位下拉',4,'8–12'],['绳索划船',2,'8–12'],['面拉',2,'12–20'],['绳索弯举',3,'10–15'],['锤式弯举',2,'10–15']],'周三 Legs 1':[['50米冲刺',4,'趟'],['腿举',3,'8–10'],['罗马尼亚硬拉',2,'8–10'],['腿弯举',2,'10–12'],['单腿提踵',2,'8–12'],['绳索卷腹',3,'12–15']],'周四 Push 2':[['上斜卧推',4,'8–12'],['平板卧推',2,'8–12'],['侧平举',4,'12–20'],['过顶臂屈伸',3,'10–15']],'周五 Pull 2':[['绳索划船',4,'8–12'],['高位下拉',2,'8–12'],['面拉',2,'12–20'],['绳索弯举',2,'10–15'],['锤式弯举',3,'10–15']],'周六 Legs 2':[['100米冲刺',3,'趟'],['腿举',2,'8–10'],['罗马尼亚硬拉',2,'8–10'],['腿弯举',2,'10–12'],['绳索卷腹',3,'12–15']]};let db;try{db=JSON.parse(localStorage.beyondFast)||{}}catch{db={}};db.plan??=initial;db.logs??={};db.history??=[];const $=x=>document.getElementById(x);const dateKey = value => [
   value.getFullYear(), String(value.getMonth()+1).padStart(2,'0'),
   String(value.getDate()).padStart(2,'0')
@@ -41,8 +65,13 @@ function render() {
   db.plan[day].forEach(([name, count, target], i) => {
     const sprint = isSprint(name);
     const section = el('section', '', sprint ? sprintWork : work);
-    el('h3', name, section);
-    el('small', count + ' 组 × ' + target, section);
+    const heading = el('div', '', section);
+    heading.className = 'exercise-heading';
+    const title = el('div', '', heading);
+    el('h3', name, title);
+    el('small', count + ' 组 × ' + target, title);
+    const restKey = day+' '+i;
+    if (!sprint) addRestControls(heading, name, restKey);
     const inputs = {kg: [], reps: []};
     const rows = Array.from({length: count}, (_, j) => records[i+'-'+j] ??= {done:false});
     function refresh(field) {
@@ -80,7 +109,7 @@ function render() {
         row.done = !row.done;
         if (row.done) {
           for (const field of Object.keys(inputs)) row[field] = inputs[field][j].value || null;
-          if (!sprint) rest(90);
+          if (!sprint) rest(restKey, restDurations.get(restKey) ?? 90);
         }
         save();
         render();
@@ -92,6 +121,7 @@ function render() {
   $('summary').textContent = done+' / '+total+' 组完成';
   $('progress').max = total;
   $('progress').value = done;
+  updateRestClocks();
   showHistory();
 }
 
@@ -125,14 +155,29 @@ month.setDate(1);
 
 function historyLabel(entry) {
   return entry.day+' · '+(entry.seconds !== undefined
-    ? entry.seconds+' 秒'
+    ? (entry.distance ? entry.distance+' 米 · ' : '')+entry.seconds+' 秒'
     : Object.values(entry.sets ?? {}).filter(set => set.done).length+' 组');
+}
+function addHistoryRow(parent, entry, label) {
+  const row = el('div','',parent);
+  row.className = 'line history-row';
+  el('p',label,row);
+  const remove = el('button','删除',row);
+  remove.setAttribute('aria-label','删除 '+entry.date+' '+historyLabel(entry));
+  remove.onclick = () => {
+    if (!confirm('删除这条记录？\n'+entry.date+' · '+historyLabel(entry))) return;
+    const index = db.history.indexOf(entry);
+    if (index < 0) return;
+    db.history.splice(index,1);
+    save();
+    showHistory();
+  };
 }
 function showHistory() {
   const history = $('history');
   history.replaceChildren();
   db.history.slice(-15).reverse().forEach(entry =>
-    el('p',entry.date+' · '+historyLabel(entry),history));
+    addHistoryRow(history,entry,entry.date+' · '+historyLabel(entry)));
   if (!$('calendar').hidden) renderCalendar();
 }
 function renderCalendar(focusDate) {
@@ -163,7 +208,7 @@ function renderCalendar(focusDate) {
   records.replaceChildren();
   const entries = db.history.filter(entry => entry.date === selectedDate).reverse();
   if (!entries.length) el('p','当天没有已保存的训练记录',records);
-  entries.forEach(entry => el('p',historyLabel(entry),records));
+  entries.forEach(entry => addHistoryRow(records,entry,historyLabel(entry)));
 }
 function moveMonth(offset) {
   month.setMonth(month.getMonth()+offset);
@@ -172,6 +217,24 @@ function moveMonth(offset) {
 }
 $('previous-month').onclick = () => moveMonth(-1);
 $('next-month').onclick = () => moveMonth(1);
+function showCurrentPlan() {
+  const days = Object.entries(db.plan);
+  $('plan-frequency').textContent = days.length === 6 ? '一周六练' : '每周 '+days.length+' 个训练日';
+  const list = $('plan-days');
+  list.replaceChildren();
+  for (const [name, exercises] of days) {
+    const card = el('details','',list);
+    card.className = 'plan-day';
+    card.open = name === day;
+    el('summary',name,card);
+    const items = el('ul','',card);
+    for (const [exercise, count, target] of exercises) {
+      const dose = isSprint(exercise) && target === '趟' ? count+' 趟' : count+' 组 × '+target;
+      el('li',exercise+' · '+dose,items);
+    }
+  }
+}
+
 const tabs = document.querySelectorAll('[data-view]');
 tabs.forEach(button => {
   button.onclick = () => {
@@ -182,6 +245,73 @@ tabs.forEach(button => {
       tab.setAttribute('aria-pressed',String(active));
     });
     if (button.dataset.view === 'calendar') renderCalendar();
+    if (button.dataset.view === 'plan') showCurrentPlan();
   };
 });
-let timer;function rest(n){clearInterval(timer);let end=Date.now()+n*1000;function tick(){let t=Math.max(0,Math.ceil((end-Date.now())/1000));$('clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');if(!t)clearInterval(timer)}tick();if(n)timer=setInterval(tick,200)}let st=0,elapsed=0,si;function toggleSprint(){if(st){elapsed=(performance.now()-st)/1000;st=0;clearInterval(si);$('sprint').textContent=elapsed.toFixed(2);$('start').textContent='开始'}else{st=performance.now();$('start').textContent='停止';si=setInterval(()=>{$('sprint').textContent=((performance.now()-st)/1000).toFixed(2)},30)}}function saveSprint(){if(st||!elapsed)return;db.history.push({date:date(),day:day+' 冲刺',seconds:elapsed.toFixed(2)});save();showHistory()}function loadPlan(){$('editor').value=JSON.stringify(db.plan,null,2)}function importPlan(){try{let p=JSON.parse($('editor').value);if(!p||Array.isArray(p)||!Object.keys(p).length||!Object.values(p).every(a=>Array.isArray(a)&&a.length&&a.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&Number.isInteger(x[1])&&x[1]>0&&x[1]<=30&&typeof x[2]==='string')))throw Error();if(!confirm('替换当前计划并清空未归档的训练记录？'))return;db.plan=p;db.logs={};day=Object.keys(p)[0];save();options();render()}catch{alert('JSON 格式错误，请参考当前计划')}}function copyPrompt(){let t='请输出纯 JSON，不要 Markdown。格式为 {"周一 Push":[["卧推",3,"8–12"]]}。根据我的要求修改以下计划：'+JSON.stringify(db.plan);if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{$('editor').value=t});else $('editor').value=t}function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='beyond-fast-records.json';a.click()}options();render();loadPlan();</script></html>
+const restDurations = new Map();
+const restEnds = new Map();
+let restInterval;
+function addRestControls(parent, name, key) {
+  const controls = el('div','',parent);
+  controls.className = 'exercise-rest';
+  const duration = el('select','',controls);
+  duration.setAttribute('aria-label',name+' 休息时长');
+  for (const seconds of [60,90,120,180]) {
+    const option = el('option',seconds+' 秒',duration);
+    option.value = seconds;
+  }
+  duration.value = restDurations.get(key) ?? 90;
+  duration.onchange = () => restDurations.set(key,Number(duration.value));
+  const clock = el('time','00:00',controls);
+  clock.dataset.restKey = key;
+  const button = el('button','休息',controls);
+  button.setAttribute('aria-label',name+' 开始或停止休息计时');
+  button.onclick = () => rest(key,restEnds.has(key) ? 0 : Number(duration.value));
+}
+function updateRestClocks() {
+  const now = Date.now();
+  for (const [key,end] of restEnds) if (end <= now) restEnds.delete(key);
+  document.querySelectorAll('[data-rest-key]').forEach(clock => {
+    const remaining = Math.ceil(((restEnds.get(clock.dataset.restKey) ?? now)-now)/1000);
+    clock.textContent = String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+    clock.nextElementSibling.textContent = remaining ? '停止' : '休息';
+  });
+  if (!restEnds.size) {
+    clearInterval(restInterval);
+    restInterval = undefined;
+  }
+}
+function rest(key, seconds) {
+  if (seconds) restEnds.set(key,Date.now()+seconds*1000);
+  else restEnds.delete(key);
+  updateRestClocks();
+  if (restEnds.size && restInterval === undefined) restInterval = setInterval(updateRestClocks,200);
+}
+
+let sprintStart, elapsed, sprintInterval;
+function toggleSprint() {
+  if (sprintStart !== undefined) {
+    elapsed = (performance.now()-sprintStart)/1000;
+    sprintStart = undefined;
+    clearInterval(sprintInterval);
+    $('sprint').textContent = elapsed.toFixed(2);
+    $('start').textContent = '开始';
+    return;
+  }
+  sprintStart = performance.now();
+  $('sprint-distance').disabled = true;
+  $('start').textContent = '停止';
+  $('sprint').textContent = '0.00';
+  sprintInterval = setInterval(() => {
+    $('sprint').textContent = ((performance.now()-sprintStart)/1000).toFixed(2);
+  },30);
+}
+function saveSprint() {
+  if (sprintStart !== undefined || elapsed === undefined) return;
+  db.history.push({date:date(),day:day+' 冲刺',distance:Number($('sprint-distance').value),seconds:elapsed.toFixed(2)});
+  elapsed = undefined;
+  $('sprint-distance').disabled = false;
+  save();
+  showHistory();
+}
+function loadPlan(){$('editor').value=JSON.stringify(db.plan,null,2)}function importPlan(){try{let p=JSON.parse($('editor').value);if(!p||Array.isArray(p)||!Object.keys(p).length||!Object.values(p).every(a=>Array.isArray(a)&&a.length&&a.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&Number.isInteger(x[1])&&x[1]>0&&x[1]<=30&&typeof x[2]==='string')))throw Error();if(!confirm('替换当前计划并清空未归档的训练记录？'))return;db.plan=p;db.logs={};day=Object.keys(p)[0];save();options();render();showCurrentPlan()}catch{alert('JSON 格式错误，请参考当前计划')}}function copyPrompt(){let t='请输出纯 JSON，不要 Markdown。格式为 {"周一 Push":[["卧推",3,"8–12"]]}。根据我的要求修改以下计划：'+JSON.stringify(db.plan);if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{$('editor').value=t});else $('editor').value=t}function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='beyond-fast-records.json';a.click()}options();render();loadPlan();</script></html>
